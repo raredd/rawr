@@ -1091,6 +1091,8 @@ kmplot <- function(object, data = NULL,
 #'   is needed to recover full censoring; use \code{ctimes = FALSE} to
 #'   ignore this or if some error is thrown in \code{censor_points}
 #' @param ... additional graphical parameters passed to \code{\link{par}}
+#' 
+#' @exportS3Method NULL
 
 points.kmplot <- function(x, xscale, xmax, fun = 'S',
                           col = par('col'), pch = par('pch'),
