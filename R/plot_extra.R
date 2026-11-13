@@ -867,7 +867,7 @@ imgpal <- function(path, n = 10L, options = '') {
 
 #' rawr palettes
 #'
-#' Functions for generating and viewing color palettes.
+#' Built-in palettes, functions for generating and viewing color palettes.
 #'
 #' @param name the palette name, one of \code{names(rawr_palettes)} or an
 #'   unambiguous abbreviation
@@ -892,6 +892,7 @@ imgpal <- function(path, n = 10L, options = '') {
 #' @examples
 #' ## some built-in palettes
 #' rawr_palettes
+#' rawr_palettes$okabeito ## colorblind palette
 #'
 #' ## use or generate new palettes from existing
 #' show_pal(rawr_pal('dfci'))
@@ -929,6 +930,9 @@ rawr_palettes <- list(
   mgh =
     c('#007DA2', '#374249', '#B5C1C6', '#6E8189',
       '#DAE2E5', '#1C8BAC', '#8FC6D6', '#3D9CB8'),
+  okabeito =
+    c('#E69F00', '#56B4E9', '#009E73', '#F0E442',
+      '#0072B2', '#D55E00', '#CC79A7', '#000000'),
   pokrie =
     c('#612D13', '#E1A863', '#245967', '#232324',
       '#C49E67', '#57503E', '#975A2E', '#DFC597',

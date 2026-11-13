@@ -42,11 +42,12 @@ from ImageMagick) are shown}
 the frequencies are shown for each color}
 }
 \description{
-Functions for generating and viewing color palettes.
+Built-in palettes, functions for generating and viewing color palettes.
 }
 \examples{
 ## some built-in palettes
 rawr_palettes
+rawr_palettes$okabeito ## colorblind palette
 
 ## use or generate new palettes from existing
 show_pal(rawr_pal('dfci'))
