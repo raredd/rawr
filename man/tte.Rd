@@ -4,7 +4,16 @@
 \alias{tte}
 \title{Time-to-event data}
 \usage{
-tte(start, fwup, ..., crisk = FALSE, fix = TRUE, censor = Inf, factor = 1)
+tte(
+  start,
+  fwup,
+  ...,
+  crisk = FALSE,
+  fix = TRUE,
+  strict_fwup = TRUE,
+  censor = Inf,
+  factor = 1
+)
 }
 \arguments{
 \item{start, fwup}{start and last follow-up date vectors}
@@ -17,8 +26,12 @@ events and the order of dates in \code{...} matters, i.e., the first date
 takes precedence, and indicators are assigned in order of event date
 vectors}
 
-\item{fix}{logical; if \code{TRUE} (default); censor negative times at 0
+\item{fix}{logical; if \code{TRUE} (default), censor negative times at 0
 and censor the event}
+
+\item{strict_fwup}{logical; if \code{TRUE}, only event dates between \code{start}
+and \code{fwup} are used; otherwise, event dates outside start to follow-up
+range will affect event times; see also \code{fix} argument}
 
 \item{censor}{max time after which events/times are censored}
 

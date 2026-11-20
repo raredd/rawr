@@ -3481,8 +3481,11 @@ surv_dist <- function(p1, time1, p2 = NULL, time2 = NULL) {
 #'   events and the order of dates in \code{...} matters, i.e., the first date
 #'   takes precedence, and indicators are assigned in order of event date
 #'   vectors
-#' @param fix logical; if \code{TRUE} (default); censor negative times at 0
+#' @param fix logical; if \code{TRUE} (default), censor negative times at 0
 #'   and censor the event
+#' @param strict_fwup logical; if \code{TRUE}, only event dates between \code{start}
+#'   and \code{fwup} are used; otherwise, event dates outside start to follow-up
+#'   range will affect event times; see also \code{fix} argument
 #' @param censor max time after which events/times are censored
 #' @param factor time factor to convert days (default) to months (e.g, use
 #'   30.437), years (365.242), etc.
@@ -3505,10 +3508,19 @@ surv_dist <- function(p1, time1, p2 = NULL, time2 = NULL) {
 #' @export
 
 tte <- function(start, fwup, ..., crisk = FALSE,
-                fix = TRUE, censor = Inf, factor = 1) {
+                fix = TRUE, strict_fwup = TRUE, censor = Inf, factor = 1) {
+  n <- length(start)
+  stopifnot(
+    length(fwup) == n,
+    'start, fwup, and ... must be vectors of the same length' =
+      all(lengths(c(list(...), list(start, fwup))) == n)
+  )
   e <- data.frame(...)
   e[] <- lapply(e, function(x) {
-    # x[x < start | x > fwup] <- NA
+    x <- as.Date(x)
+    if (strict_fwup)
+      x[x < start | x > fwup] <- NA
+    ## always remove events pre start date
     x[x < start] <- NA
     x
   })
@@ -3527,13 +3539,20 @@ tte <- function(start, fwup, ..., crisk = FALSE,
   e[is.na(e)] <- fwup[is.na(e)]
   t <- as.numeric(e - start) / factor
   if (fix) {
-    i[t < 0] <- 0
-    t[t < 0] <- 0
+    idx <- which(t < 0)
+    if (length(idx))
+      warning('follow-up before start in row(s) ', toString(neg), '; time set to 0')
+    i[idx] <- 0
+    t[idx] <- 0
+    e[idx] <- start[idx]
   }
   if (!is.null(censor)) {
-    i[t > censor] <- 0
-    t[t > censor] <- censor
+    idx <- which(t > censor)
+    i[idx] <- 0
+    t[idx] <- censor
+    e[idx] <- start[idx] + censor * factor
   }
+  
   data.frame(ind = i, time = t, dt_start = start, dt_tte = e, dt_fwup = fwup, ...)
 }
 
