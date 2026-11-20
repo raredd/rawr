@@ -11,6 +11,7 @@ response(
   include = "(resp|stable)|([cpm]r|sd)$",
   default = NA,
   no_confirm = "stable|sd",
+  skip = "ne|(not|un) ?eval",
   progression = "prog|pd|relapse",
   n_confirm = 1L,
   n_prog = n_confirm,
@@ -47,6 +48,11 @@ confirmed, usually stable disease; must be a level of \code{response}}
 
 \item{no_confirm}{responses that do not require confirmation assessments,
 usually stable disease (default); must match a level of \code{response}}
+
+\item{skip}{a character string or regular expression to identify values of
+\code{response} that will be filtered out (along with the corresponding
+\code{date}) first (e.g., NE, Non evaluable, etc); use \code{skip = NULL}
+to avoid filtering}
 
 \item{progression}{a character string or regular expression to identify
 progression events in \code{response}; must match a level of

@@ -2326,6 +2326,10 @@ sort2 <- function(x, decreasing = FALSE, index.return = FALSE,
 #'   confirmed, usually stable disease; must be a level of \code{response}
 #' @param no_confirm responses that do not require confirmation assessments,
 #'   usually stable disease (default); must match a level of \code{response}
+#' @param skip a character string or regular expression to identify values of
+#'  \code{response} that will be filtered out (along with the corresponding
+#'  \code{date}) first (e.g., NE, Non evaluable, etc); use \code{skip = NULL}
+#'  to avoid filtering
 #' @param progression a character string or regular expression to identify
 #'   progression events in \code{response}; must match a level of
 #'   \code{response}
@@ -2423,13 +2427,42 @@ sort2 <- function(x, decreasing = FALSE, index.return = FALSE,
 
 response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
                      default = NA, no_confirm = 'stable|sd',
+                     skip = 'ne|(not|un) ?eval',
                      progression = 'prog|pd|relapse', n_confirm = 1L,
                      n_prog = n_confirm, strict = FALSE, dr = 0, dp = NULL) {
   stopifnot(
     is.factor(response),
-    !anyNA(date),
-    all(diff(date) >= 0)
+    # !anyNA(response),
+    !anyNA(date)
   )
+  
+  lvls <- levels(response)
+  ord  <- is.ordered(response)
+  na <- as.Date(NA)
+  nar <- factor(NA, lvls, ordered = ord)
+  default <- grep(default[1L], lvls, value = TRUE, ignore.case = TRUE)[1L]
+  
+  ## all visits
+  dt_first_assessment <- min(date)
+  dt_last_assessment  <- max(date)
+  
+  na_ <- function(dt_na = na, r_na = nar) {
+    data.frame(
+      dt_first = dt_na, response_first = r_na, dt_last = dt_na, response_last = r_na,
+      dt_best_first = dt_na, response_best_first = r_na, dt_best_last = dt_na,
+      response_best_last = r_na, dt_prog = dt_na, dt_lastprogfree = dt_na,
+      dt_first_best_any = dt_na, first_best_any = r_na,
+      dt_first_assessment = dt_first_assessment, dt_last_assessment = dt_last_assessment
+    )
+  }
+  
+  bsf_na_ <- function() {
+    data.frame(
+      dt_bsf = na, response_bsf = nar,
+      dt_first_assessment = dt_first_assessment,
+      dt_last_assessment = dt_last_assessment
+    )
+  }
   
   best_seq <- function(x) {
     ## get first continuous sequence of best response
@@ -2438,6 +2471,13 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
     rl$values[duplicated(rl$values)] <- NA
     res <- inverse.rle(rl)
     replace(res, is.na(res), Inf)
+  }
+  
+  first_run <- function(idx, n) {
+    ## first row index that starts n consecutive rows in idx; NA if none
+    idx <- sort(unique(idx))
+    ok <- vapply(idx, function(i) all((i + seq_len(n) - 1L) %in% idx), logical(1L))
+    idx[ok][1L]
   }
   
   confirm <- function(x, n = 2L, d = 0, dni = NA) {
@@ -2460,9 +2500,9 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
       if (ii == 0L)
         x else c(tail(x, -ii), rep_len(Inf, ii))
     })
-    res <- apply(res, 1L, function(x) all(diff(x) <= d))
+    res <- apply(res, 1L, function(x) all(x[-1L] - x[1L] <= d))
     
-    if (is.na(dni))
+    if (all(is.na(dni)))
       res else replace(res, x %in% dni, TRUE)
   }
   
@@ -2475,9 +2515,23 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
       x[is.na(x)] <- def
       x
     })
-        
+    
     data
   }
+  
+  if (!is.null(skip)) {
+    idx <- is.na(response) | grepl(skip, response, ignore.case = TRUE)
+    date <- date[!idx]
+    response <- response[!idx]
+  }
+  
+  if (!length(date))
+    return(
+      list(
+        unconfirmed = fix_levels(na_()), confirmed = fix_levels(na_()),
+        bsf_unconfirmed = bsf_na_(), bsf_confirmed = bsf_na_()
+      )
+    )
   
   data <- data.frame(date = date, response = response)[order(date), ]
   data <- within(data, {
@@ -2489,74 +2543,69 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
     data <- data[!idx, ]
   }
   
-  lvls <- levels(response)
-  ord  <- is.ordered(response)
   include <- if (is.numeric(include))
     lvls[include] else
       grep(include[1L], lvls, value = TRUE, ignore.case = TRUE)
   
-  default <- grep(default[1L], lvls, value = TRUE, ignore.case = TRUE)[1L]
-  
   no_confirmi <- grep(no_confirm[1L], lvls, ignore.case = TRUE)
-  no_confirm <- lvls[no_confirm]
+  no_confirm <- lvls[no_confirmi]
   
-  na  <- as.Date(NA)
-  
-  ## first best at any time (ignoring pd)
-  first_best_any <- which.min(data$response)
+  ## first best response at any time, including after progression
+  ok <- which(data$response %in% c(include, no_confirm))
+  first_best_any <- ok[which.min(data$responsei[ok])]
   if (!length(first_best_any)) {
-    dt_first_best_any <- as.Date(NA)
-    first_best_any <- NA
+    dt_first_best_any <- na
+    first_best_any <- nar
   } else {
     dt_first_best_any <- data$date[first_best_any]
     first_best_any <- data$response[first_best_any]
   }
   
   
-  ## unconfirmed pd
+  ## progression visits (by level name or a worsening of more than dp levels)
   pd <- grep(progression, data$response, ignore.case = TRUE)
   if (!is.null(dp))
-    pd <- sort(c(pd, which(diff(data$responsei) > dp) + 1L))
-  dt_prog <- if (length(pd))
-    data$date[min(pd)] else na
+    pd <- c(pd, which(diff(data$responsei) > dp) + 1L)
+  pd <- sort(unique(pd))
   
-  ## confirmed pd
-  pd_conf <- grep(progression, data$response, ignore.case = TRUE)
-  if (!is.null(dp))
-    pd_conf <- sort(c(pd_conf, which(diff(data$responsei) > dp) + 1L))
-  pd_conf <- pd_conf[which(diff(pd_conf) == 1L)[1L]]
-  dt_prog_conf <- if (!is.na(pd_conf))
-    data$date[pd_conf] else na
+  ## unconfirmed - first pd visit
+  dt_prog <- if (length(pd)) data$date[min(pd)] else na
+  
+  ## confirmed - first pd followed by n_prog more progression visits
+  pd_conf <- first_run(pd, n_prog + 1L)
+  dt_prog_conf <- if (!is.na(pd_conf)) data$date[pd_conf] else na
   
   
   ## select rows up until first progression
   data_conf <- if (!is.na(pd_conf))
-    data[seq(1L, pd_conf - 1L), ] else data
-  dt_progfree_conf <- max(data_conf$date)
+    data[seq_len(pd_conf - 1L), ] else data
+  dt_progfree_conf <- if (nrow(data_conf)) max(data_conf$date) else na
   
   data <- if (length(pd))
-    data[seq(1L, min(pd) - 1L), ] else data
-  dt_progfree <- max(data$date)
+    data[seq_len(min(pd) - 1L), ] else data
+  dt_progfree <- if (nrow(data)) max(data$date) else na
   
   
-  bsf <- data.frame(dt_bsf = na, response_bsf = NA)
-  rsp_na <- data.frame(
-    dt_first = na, response_first = NA, dt_last = na, response_last = NA,
-    dt_best_first = na, response_best_first = NA, dt_best_last = na,
-    response_best_last = NA, dt_lastprogfree = dt_progfree, dt_prog = dt_prog,
-    dt_first_best_any = dt_first_best_any, first_best_any = first_best_any
-  )
+  bsf <- bsf_na_()
+  rsp_na <- na_()
+  rsp_na$dt_lastprogfree <- dt_progfree
+  rsp_na$dt_prog <- dt_prog
+  rsp_na$dt_first_best_any <- dt_first_best_any
+  rsp_na$first_best_any <- first_best_any
   
   ## make sure response levels are correct
   rsp_na <- fix_levels(rsp_na)
   bsf    <- fix_levels(bsf)
   
-  if (!any(data$response %in% c(include, no_confirm)) ||
-      length(pd) && min(pd) == 1L)
+  ## nothing to summarise even before confirmed progression
+  if (!any(data_conf$response %in% c(include, no_confirm)))
     return(
       list(
         unconfirmed = rsp_na,
-        confirmed = within(rsp_na, dt_prog <- dt_prog_conf),
+        confirmed = within(rsp_na, {
+          dt_prog <- dt_prog_conf
+          dt_lastprogfree <- dt_progfree_conf
+        }),
         bsf_unconfirmed = bsf,
         bsf_confirmed = bsf
       )
@@ -2570,7 +2619,7 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
     confirm <- responsei
     # confirm <- c(confirm[-1L] <= confirm[-length(confirm)], FALSE)
     confirm <- confirm(responsei, n_confirm + 1L, dr, no_confirmi)
-    confirm[grepl(progression, response)] <- NA
+    confirm[grepl(progression, response, ignore.case = TRUE)] <- NA
     confirm_best <- replace(confirm, responsei > min(bsfi), FALSE)
     
     confirm_date <- c(date[-1L], NA)
@@ -2586,44 +2635,55 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
                   na.rm = sum(sort(responsei_confirm[confirm])) > 0)]
   })
   
-  ## select only rows that meet minimal response criteria or require no conf
-  if (length(include))
-    dd <- data_conf[data_conf$response %in% c(include, no_confirm), ]
-  
-  ## first/last response of any type, first/last of best response
-  bes <- dd$responsei
-  bes <- best_seq(bes)
-  
-  idx <- c(
-    first = 1L, last = nrow(dd),
-    best_first = max.col(-t(bes), 'first'),
-    best_last  = max.col(-t(bes), 'last')
-  )
-  
-  rsp <- lapply(seq_along(idx), function(ii) {
-    x <- idx[ii]
-    setNames(
-      data.frame(date = dd$date[x], response = dd$response[x]),
-      paste0(c('dt_', 'response_'), names(idx)[ii])
+  ## unconfirmed: rows up to the first PD (may be none, e.g. PD at first visit)
+  dd <- data[data$response %in% c(include, no_confirm), ]
+  if (nrow(dd) == 0L) {
+    rsp <- rsp_na
+  } else {
+    dd$bsf <- factor(locf(cummin_na(dd$responsei)), seq_along(lvls), lvls, ordered = ord)
+    
+    ## first/last response of any type, first/last of best response
+    bes <- dd$responsei
+    bes <- best_seq(bes)
+    
+    idx <- c(
+      first = 1L, last = nrow(dd),
+      best_first = max.col(-t(bes), 'first'),
+      best_last  = max.col(-t(bes), 'last')
     )
-  })
-  rsp <- do.call('cbind', rsp)
-  
-  ## best so far response
-  bsf <- data.frame(dt_bsf = locf(dd$date), response_bsf = dd$bsf)
+    
+    rsp <- lapply(seq_along(idx), function(ii) {
+      x <- idx[ii]
+      setNames(
+        data.frame(date = dd$date[x], response = dd$response[x]),
+        paste0(c('dt_', 'response_'), names(idx)[ii])
+      )
+    })
+    rsp <- do.call('cbind', rsp)
+    
+    ## best so far response
+    bsf <- data.frame(
+      dt_bsf = locf(dd$date), response_bsf = dd$bsf,
+      dt_first_assessment = dt_first_assessment,
+      dt_last_assessment = dt_last_assessment
+    )
+  }
   
   ## repeat but only for confirmed responses
+  dd <- data_conf[data_conf$response %in% c(include, no_confirm), ]
   id <- rleid(dd$confirm_best)
   dd <- if (strict)
     dd[id %in% id[dd$confirm_best %in% TRUE][1L], ] else
       dd[dd$confirm %in% TRUE, ]
   
   if (nrow(dd) == 0L) {
-    bsf_na <- data.frame(dt_bsf = na, response_bsf = NA)
+    bsf_na <- bsf_na_()
     rsp$dt_prog <- rsp_na$dt_prog
     rsp$dt_lastprogfree <- rsp_na$dt_lastprogfree <- dt_progfree
     rsp$dt_first_best_any <- rsp_na$dt_first_best_any
     rsp$first_best_any <- rsp_na$first_best_any
+    rsp$dt_first_assessment <- dt_first_assessment
+    rsp$dt_last_assessment <- dt_last_assessment
     
     rsp    <- fix_levels(rsp)
     bsf    <- fix_levels(bsf)
@@ -2631,7 +2691,11 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
     
     return(
       list(
-        unconfirmed = rsp, confirmed = within(rsp_na, dt_prog <- dt_prog_conf),
+        unconfirmed = rsp,
+        confirmed = within(rsp_na, {
+          dt_prog <- dt_prog_conf
+          dt_lastprogfree <- dt_progfree_conf
+        }),
         bsf_unconfirmed = bsf, bsf_confirmed = bsf_na
       )
     )
@@ -2666,11 +2730,19 @@ response <- function(date, response, include = '(resp|stable)|([cpm]r|sd)$',
   rsp$first_best_any <- first_best_any
   rsp_confirm$first_best_any <- first_best_any
   
+  ## add first and last dates
+  rsp$dt_first_assessment <- dt_first_assessment
+  rsp$dt_last_assessment <- dt_last_assessment
+  rsp_confirm$dt_first_assessment <- dt_first_assessment
+  rsp_confirm$dt_last_assessment <- dt_last_assessment
+  
   
   ## best so far response
   bsf_confirm <- data.frame(
     dt_bsf = locf(dd$date),
-    response_bsf = dd$bsf_confirm
+    response_bsf = dd$bsf_confirm,
+    dt_first_assessment = dt_first_assessment,
+    dt_last_assessment = dt_last_assessment
   )
   
   rsp <- fix_levels(rsp)
