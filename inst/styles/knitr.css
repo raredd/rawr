@@ -1,38 +1,58 @@
-body {
+/* ==========================================================
+   Typography
+   ========================================================== */
+
+:root {
+  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-sans: 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: Consolas, Monaco, 'Courier New', monospace;
+}
+
+/* ==========================================================
+   Report masthead
+   ========================================================== */
+
+.report-header {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
+  margin: 20px 0;
+}
+
+.report-header p {
+  text-align: center;
+  margin: 10px 0;
+  padding: 0;
+}
+
+.report-header > p:first-child {
   font-size: 11pt;
-  font-family: Calibri;
-  /* font-family: Georgia; */
+  font-weight: bold;
+}
+
+.report-header > p:nth-child(2) {
+  font-size: 12pt;
+}
+
+.report-footer {
+  font-size: 10px;
+  font-weight: normal;
+  margin-top: 20px;
+}
+
+/* ==========================================================
+   Document
+   ========================================================== */
+
+body {
+  font-family: var(--font-serif);
+  font-size: 11pt;
   color: #000;
   max-width: 55em;
   margin: auto;
   padding: 2em;
   letter-spacing: .1px;
-  /*
-  line-height: 20px;
-  text-align: justify;
-  text-justify: inter-word;
-  */
-}
-
-/*
-body, td {
-  background-color: white;
-}
-*/
-
-table {
-  margin: auto;
-  margin-top: 3em;
-  margin-bottom: 3em;
-  border: none;
-  border-collapse: separate;
-  border-spacing: 0 0;
-}
-
-td, tr {
-  padding: 0;
-  margin: 0;
-  /* font: 10pt Calibri; */
 }
 
 p {
@@ -44,21 +64,65 @@ p {
 
 blockquote {
   background-color: #f6f6f6;
-  padding: 10px;
-  padding-bottom: 1px;
+  padding: 10px 10px 1px;
 }
 
 hr {
   height: 0;
   border-bottom: none;
-  border-top-width: thin;
-  border-top-style: dotted;
-  border-top-color: #999999;
+  border-top: thin dotted #999;
 }
 
-dl {
-  margin-left: 0;
+
+/* ==========================================================
+   Headings
+   ========================================================== */
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-sans);
 }
+
+h1, h2, h3 {
+  width: 75%;
+  padding-top: 10px;
+}
+
+h1 {
+  font-size: 16pt !important;
+  border-bottom: 3px solid #ccc;
+}
+
+h2 {
+  font-size: 15pt !important;
+  border-bottom: 1px solid #ccc;
+}
+
+h3 {
+  font-size: 14pt !important;
+}
+
+h4, h5 {
+  width: 60%;
+  margin-left: 8px;
+}
+
+h4 {
+  font-size: 13pt !important;
+}
+
+h5 {
+  font-size: 12pt !important;
+}
+
+h6 {
+  text-align: center;
+  text-justify: inter-word;
+}
+
+
+/* ==========================================================
+   Lists
+   ========================================================== */
 
 dl, dd {
   margin-bottom: 13px;
@@ -70,17 +134,218 @@ ul {
   margin-bottom: 0;
 }
 
-ul, li {
+ul, ul > li {
   list-style: circle outside;
 }
 
+
+/* ==========================================================
+   Tables
+   ========================================================== */
+
+table {
+  font-family: var(--font-sans);
+  margin: 3em auto;
+  border: none;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+td, tr {
+  padding: 0 5px;
+  margin: 0;
+}
+
+th {
+  padding: 5px 10px;
+  vertical-align: bottom;
+}
+
+.sh {
+  font-weight: bold;
+  background-color: #f8f8f8;
+}
+
+.nowrap th,
+.nowrap td {
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   Expandable tables
+   ========================================================== */
+
+.table-dialog {
+  width: 95vw;
+  max-width: 95vw;
+  max-height: 90vh;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #000;
+  box-sizing: border-box;
+}
+
+.table-dialog::backdrop {
+  background-color: rgba(0, 0, 0, .5);
+}
+
+.table-dialog-content {
+  max-height: 80vh;
+  overflow: auto;
+}
+
+.table-dialog table {
+  margin: 10px auto;
+}
+
+.table-dialog thead th {
+  position: sticky;
+  top: 0;
+  background-color: #fff;
+  z-index: 1;
+  box-shadow: inset 0 -1px 0 #999;
+}
+
+/* ==========================================================
+   Searchable tables
+   ========================================================== */
+
+.table-search {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  width: 160px;
+  padding: 3px 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.table-search-count {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: #888;
+  align-self: center;
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+tr.search-hidden {
+  display: none !important;
+}
+
+.table-search[aria-invalid="true"] {
+  border-color: #c44;
+}
+
+.searchable tbody tr:nth-last-child(1 of :not(.search-hidden)) td {
+  border-bottom: 2px solid #808080;
+}
+
+.searchable tbody tr:nth-last-child(1 of :not(.search-hidden)) td,
+.table-dialog tbody tr:nth-last-child(1 of :not(.search-hidden)) td {
+  border-bottom: 2px solid #808080;
+}
+
+/* ==========================================================
+   Content overflow
+   ========================================================== */
+
+/*
+ * Horizontal scrolling for wide tables and figures.
+ *
+ * Usage (R Markdown):
+ *
+ *   ::: {.scroll-x}
+ *   `r knitr::kable(tab)`
+ *   :::
+ *
+ * Usage (HTML):
+ *
+ *   <div class="scroll-x scroll-y">
+ *     ...
+ *   </div>
+ * 
+ * Override defaults:
+ * 
+ * <div class="scroll-y" style="max-height: 600px;">
+ *   ...
+ * </div>
+*/
+
+/* Horizontal scrolling */
+.scroll-x {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Vertical scrolling */
+.scroll-y {
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+/* Sticky table headers */
+.scroll-y thead th {
+  position: sticky;
+  top: 0;
+  background-color: #fff;
+  z-index: 1;
+  box-shadow:
+    inset 0 1px 0 #999,
+    inset 0 -1px 0 #999;
+}
+
+/* ==========================================================
+   Table clipboard
+   ========================================================== */
+
+.table-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.copy-table {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  color: #888;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: color .15s ease;
+}
+
+.copy-table:hover {
+  color: #222;
+  border-color: #aaa;
+}
+
+@media print {
+  .table-toolbar {
+    display: none;
+  }
+}
+
+/* ==========================================================
+   Code
+   ========================================================== */
+
+code, pre {
+  font-family: var(--font-mono);
+}
+
 code {
-  font-family: Consolas, Monaco, 'Courier New', monospace;
   color: #000;
   padding: 0;
 }
 
-/* in-line code */
+/* Inline code */
+
 p > code, li > code {
   color: #0000aa;
   border: 1px solid #ddd;
@@ -91,115 +356,108 @@ p > code, li > code {
   font-weight: 400;
 }
 
+/* Code blocks */
+
 pre {
   font-size: 12px;
   line-height: 16px;
-  /* white-space: pre-wrap; /* wrap long lines */
   padding: 10px 20px;
-  border: 1px solid #aaaaaa;
+  border: 1px solid #aaa;
   border-radius: 5px;
   width: 85%;
   margin: auto;
 }
 
 pre .r {
-  /* spacing between r code and printed output */
   margin-bottom: 10px;
 }
-pre .operator {
-  color: #000000;
+
+pre .operator,
+pre .paren,
+pre .identifier {
+  color: #000;
 }
-pre .paren {
-  color: #000000;
-}
-pre .literal {
-  color: #2255dd;
-}
-pre .number {
-  color: #2255dd;
-}
-pre .comment {
-  color: #7f7f7f;
-  font-style: italic
-}
+
+pre .literal,
+pre .number,
 pre .keyword {
   color: #2255dd;
+}
+
+pre .keyword {
   font-weight: bold;
 }
-pre .identifier {
-  color: #000000;
+
+pre .comment {
+  color: #7f7f7f;
+  font-style: italic;
 }
+
 pre .string {
   color: #008844;
 }
 
-img {
-  background-color: #ffffff;
-  box-shadow: 2px 2px 12px -5px #aaaabb;
-  margin: 20px 0 10px 0 !important;
-  text-justify: inter-word;
-  /*
-  padding: 10px;
-  max-width: 50em;
-  max-height: 75em;
-  border: 1px solid #dddddd;
-  border-radius: 3px;
-  */
+pre .plot {
+  background-color: #fff !important;
 }
+
+
+/* ==========================================================
+   Figures
+   ========================================================== */
+
+img {
+  background-color: #fff;
+  box-shadow: 2px 2px 12px -5px #aaaabb;
+  margin: 20px 0 10px !important;
+  max-width: 100%;
+  height: auto;
+}
+
+figcaption {
+  text-align: justify;
+  text-justify: inter-word;
+  font-size: 90%;
+}
+
+
+/* ==========================================================
+   Links
+   ========================================================== */
 
 a {
   color: #6f6f6f;
   text-decoration: underline dotted;
 }
-a:hover {
-  color: #aaaaaa;
-}
+
 a:visited {
   color: #aaaabb;
 }
+
+a:hover,
 a:visited:hover {
-  color: #aaaaaa;
+  color: #aaa;
 }
-a[href^="http:"] {
-  text-decoration: underline dotted;
-}
+
+a[href^="http:"],
 a[href^="https:"] {
   text-decoration: underline dotted;
 }
 
-h1 {
-  font-size: 16pt !important;
-  width: 75%;
-  padding-top: 10px;
-  border-bottom: 3px solid #ccc;
-}
-h2 {
-  font-size: 13pt !important;
-  width: 75%;
-  padding-top: 10px;
-  border-bottom: 1px solid #ccc;
-}
-h3 {
-  font-size: 11pt !important;
-  width: 75%;
-  padding-top: 10px;
-}
-h4, h5 {
-  font-size: 9pt !important;
-  width: 60%;
-  margin-left: 8px;
-}
-h6 {
-  text-align: center;
-  text-justify: inter-word;
-}
+
+/* ==========================================================
+   Standard table of contents
+   ========================================================== */
 
 #TOC {
+  font-family: var(--font-sans);
   clear: both;
   margin: 0 0 10px 10px;
   padding: 4px;
   width: 400px;
-  border: 1px solid #cccccc;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
   border-radius: 5px;
   background-color: #f6f6f6;
   font-size: 13px;
@@ -214,9 +472,7 @@ h6 {
 
 #TOC ul {
   padding-left: 40px;
-  margin-left: -1.5em;
-  margin-top: 5px;
-  margin-bottom: 5px;
+  margin: 0 0 0 -1.5em;
 }
 
 #TOC ul ul {
@@ -227,65 +483,131 @@ h6 {
   line-height: 16px;
 }
 
-/* rules */
 
-.column-left{
-  float: left;
+/* ==========================================================
+   Floating table of contents
+   ========================================================== */
+
+#floating-toc {
+  font-family: var(--font-sans);
+  position: fixed;
+  top: 40px;
+  left: 20px;
+  width: 220px;
+  max-height: 85vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  font-size: 12px;
+  line-height: 1.4;
+  z-index: 1000;
+}
+
+/* List hierarchy */
+
+#floating-toc ul {
+  list-style: none !important;
+  padding: 0;
+  margin: 0;
+}
+
+#floating-toc li {
+  list-style: none !important;
+  margin: 5px 0;
+  padding: 0;
+}
+
+#floating-toc li::before,
+#floating-toc li::marker {
+  content: '' !important;
+}
+
+#floating-toc ul ul {
+  border-left: 1px solid #ddd;
+  margin-left: 5px;
+  padding-left: 10px;
+}
+
+/* Navigation links */
+
+#floating-toc a {
+  color: #888;
+  text-decoration: none;
+  transition: color .15s ease;
+}
+
+#floating-toc a:hover {
+  color: #222;
+}
+
+/* Hide original TOC only if floating TOC exists */
+
+body.has-floating-toc #TOC {
+  display: none;
+}
+
+/* Responsive navigation */
+
+@media (max-width: 1200px) {
+  #floating-toc {
+    display: none;
+  }
+
+  body.has-floating-toc #TOC {
+    display: block;
+  }
+}
+
+#floating-toc a.visible {
+  color: #222;
+}
+#floating-toc a.active {
+  color: #222;
+  font-weight: 700;
+}
+
+/* ==========================================================
+   Columns
+   ========================================================== */
+
+.column-left,
+.column-center,
+.column-right {
   width: 33%;
+}
+
+.column-left {
+  float: left;
   text-align: left;
 }
-.column-center{
+
+.column-center {
   display: inline-block;
-  width: 33%;
   text-align: center;
 }
-.column-right{
+
+.column-right {
   float: right;
-  width: 33%;
   text-align: right;
 }
 
 .columns-2 {
-  -webkit-columns: 2; /* chrome, safari, opera*/
-  -moz-columns: 2;    /* firefox */
   columns: 2;
 }
+
 .columns-3 {
-  -webkit-columns: 3;
-  -moz-columns: 3;
   columns: 3;
 }
-.sh {
-  font-weight: bold;
-  background-color: #f8f8f8;
-}
 
-figcaption {
-  text-align: justify;
-  text-justify: inter-word;
-  font-size: 90%;
-}
 
-/* overflow / scrolling */
-
-/*
-.scroll-x {
-  overflow-x: auto;
-}
-pre code {
-  word-wrap: normal;
-  white-space: pre;
-}
-
-.scroll-y {
-  max-height: 300px;
-  overflow-y: auto;
-}
-*/
+/* ==========================================================
+   Interactive elements
+   ========================================================== */
 
 .showopt {
+  font-family: var(--font-sans);
   background-color: #a9a9a9;
-  color: #000000; 
+  color: #000;
   width: 100px;
   height: 20px;
   text-align: center;
@@ -295,10 +617,192 @@ pre code {
 }
 
 .showopt:hover {
-    background-color: #a9a9a9;
-    color: #d3d3d3;
+  color: #d3d3d3;
 }
 
-pre .plot {
-  background-color: #ffffff !important;
+/* ==========================================================
+   Dark mode
+   ========================================================== */
+
+.theme-toggle {
+  position: fixed;
+  top: 15px;
+  right: 20px;
+  z-index: 1000;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #888;
+  background-color: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+body.dark-mode {
+  background-color: #202124;
+  color: #ddd;
+  color-scheme: dark;
+}
+
+.dark-mode .main-container {
+  background-color: #202124;
+}
+
+.dark-mode h1,
+.dark-mode h2,
+.dark-mode hr {
+  border-color: #555;
+}
+
+.dark-mode a {
+  color: #aaa;
+}
+
+.dark-mode a:hover {
+  color: #fff;
+}
+
+.dark-mode #floating-toc a {
+  color: #999;
+}
+
+.dark-mode #floating-toc a.active,
+.dark-mode #floating-toc a:hover {
+  color: #fff;
+}
+
+.dark-mode #floating-toc ul ul {
+  border-color: #555;
+}
+
+.dark-mode #TOC,
+.dark-mode blockquote,
+.dark-mode pre,
+.dark-mode .sh {
+  background-color: #292a2d;
+  border-color: #555;
+}
+
+.dark-mode code,
+.dark-mode pre {
+  color: #ddd;
+}
+
+.dark-mode p > code,
+.dark-mode li > code {
+  color: #aabbee;
+  background-color: #292a2d;
+  border-color: #555;
+}
+
+.dark-mode pre .operator,
+.dark-mode pre .paren,
+.dark-mode pre .identifier {
+  color: #ddd;
+}
+
+.dark-mode pre .literal,
+.dark-mode pre .number,
+.dark-mode pre .keyword {
+  color: #88aaff;
+}
+
+.dark-mode pre .string {
+  color: #88cc99;
+}
+
+.dark-mode pre .comment {
+  color: #999;
+}
+
+.dark-mode table,
+.dark-mode th,
+.dark-mode td {
+  border-color: #666;
+}
+
+.dark-mode .scroll-y thead th,
+.dark-mode .table-dialog thead th {
+  background-color: #202124;
+}
+
+.dark-mode .table-dialog {
+  background-color: #202124;
+  color: #ddd;
+  border-color: #555;
+}
+
+.dark-mode .copy-table,
+.dark-mode .table-search,
+.dark-mode .theme-toggle {
+  background-color: #292a2d;
+  color: #bbb;
+  border-color: #555;
+}
+
+.dark-mode .copy-table:hover,
+.dark-mode .theme-toggle:hover {
+  color: #fff;
+}
+
+.dark-mode img {
+  box-shadow: none;
+}
+
+@media print {
+  .theme-toggle {
+    display: none;
+  }
+}
+
+.dark-mode h1,
+.dark-mode h2,
+.dark-mode h3,
+.dark-mode h4,
+.dark-mode h5,
+.dark-mode h6,
+.dark-mode .report-header,
+.dark-mode .report-footer {
+  color: #ddd;
+}
+
+.dark-mode table,
+.dark-mode caption,
+.dark-mode th,
+.dark-mode td {
+  color: #ddd;
+  background-color: transparent;
+}
+
+.dark-mode th {
+  color: #eee;
+}
+
+.dark-mode .scroll-y thead th,
+.dark-mode .table-dialog thead th {
+  background-color: #202124;
+}
+
+.dark-mode table,
+.dark-mode th,
+.dark-mode td,
+.dark-mode .searchable tbody
+  tr:nth-last-child(1 of :not(.search-hidden)) td,
+.dark-mode .table-dialog tbody
+  tr:nth-last-child(1 of :not(.search-hidden)) td {
+  border-color: #666;
+}
+
+.dark-mode .scroll-y thead th,
+.dark-mode .table-dialog thead th {
+  box-shadow: inset 0 -1px 0 #666;
+}
+
+.dark-mode #floating-toc a.visible {
+  color: #ddd;
+}
+.dark-mode #floating-toc a.active {
+  color: #fff;
+  font-weight: 700;
 }

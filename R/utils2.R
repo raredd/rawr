@@ -1,4 +1,7 @@
 ### formatting, knitr, html-related, misc utils
+# in-line stats:
+# inl_{anova, chisq, cuzick, fisher, jt, kruskal, ca, kw, t, wilcox, logrank}
+# 
 # show_html, show_markdown, show_math, roundr, roundr.default, roundr.matrix,
 # roundr.data.frame, intr, pvalr, pvalr2, color_pval, catlist, binconr,
 # num2char, n2w, N2W, iprint, writeftable, tabler, tabler.default,
@@ -10,14 +13,11 @@
 # S3 methods:
 # roundr, tabler
 #
-## in-line stats
-# anova, chisq, cuzick, fisher, jt, kruskal, ca, kw, t, wilcox, logrank
-#
 # unexported:
 # getPvalCAtest, getPvalCuzick, getPvalJTtest, getPvalKruskal, getPvalKWtest,
 # getPvalLogrank, getPvalTtest, getPval_, guess_test, describeConfint,
 # describeFactors, describeSurv, tabler_stat_list, tabler_stat_html,
-# guess_digits, get_tabler_stat_n, resp1, r_or_better1
+# guess_digits, get_tabler_stat_n, resp1, r_or_better1, update_styles
 ###
 
 
@@ -350,6 +350,19 @@ inl_wilcox <- function(x, y = NULL, ..., paired = FALSE,
       if (paired) 'signed-rank' else 'rank-sum', pvalr(res$p.value)
     )
   }
+}
+
+update_styles <- function(path = './inst/etc', source = '~/desktop/current/misc/styles',
+                          files = file.path(source, c('knitr.css', 'header.html')),
+                          force = FALSE) {
+  if (!all(file.exists(files)))
+    stop('Missing source files')
+  dir.create(path, recursive = TRUE, showWarnings = FALSE)
+  if (!all(file.copy(files, path, overwrite = force))) {
+    stop('Failed to update styles', if (!force) '. Try force = TRUE')
+  }
+  message('Styles updated:', path)
+  invisible(NULL)
 }
 
 #' Show HTML

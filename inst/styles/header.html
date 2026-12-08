@@ -1,0 +1,437 @@
+<script>
+
+/* ==========================================================
+   Side-floating TOC
+   ========================================================== */
+   
+document.addEventListener('DOMContentLoaded', function() {
+
+  const toc = document.getElementById('TOC');
+
+  if (!toc) return;
+
+  const floating = toc.cloneNode(true);
+  floating.id = 'floating-toc';
+
+  document.body.appendChild(floating);
+  document.body.classList.add('has-floating-toc');
+
+  const links = [...floating.querySelectorAll('a[href^="#"]')];
+
+  function updateTOC() {
+  
+    const sections = links.map(link => ({
+      link,
+      section: document.getElementById(
+        decodeURIComponent(link.hash.slice(1))
+      )
+    })).filter(item => item.section);
+    
+    let current = null;
+    const visible = [];
+    
+    sections.forEach((item, i) => {
+      
+      const top = item.section.getBoundingClientRect().top;
+      
+      const bottom = i < sections.length - 1
+      ? sections[i + 1].section.getBoundingClientRect().top
+      : document.documentElement.scrollHeight - window.scrollY;
+      
+      if (top < window.innerHeight && bottom > 0) {
+        visible.push(item.link);
+      }
+      
+      if (top <= 100) {
+        current = item.link;
+      }
+      
+    });
+    
+    // Ensure the final section becomes active at the bottom
+    const atBottom =
+      window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - 5;
+    
+    if (atBottom && visible.length) {
+      current = visible[visible.length - 1];
+    }
+    
+    if (!visible.includes(current)) {
+      current = visible[0] || null;
+    }
+    
+    // Update link appearance
+    links.forEach(link => {
+      link.classList.toggle('active', link === current);
+      link.classList.toggle('visible', visible.includes(link));
+    });
+    
+    // Keep the active link visible within the floating TOC
+    if (current) {
+      
+      const linkRect = current.getBoundingClientRect();
+      const tocRect = floating.getBoundingClientRect();
+      const padding = 15;
+      
+      if (linkRect.top < tocRect.top + padding) {
+        floating.scrollTop += linkRect.top - tocRect.top - padding;
+      } else if (linkRect.bottom > tocRect.bottom - padding) {
+        floating.scrollTop += linkRect.bottom - tocRect.bottom + padding;
+      }
+      
+    }
+    
+  }
+
+  window.addEventListener('scroll', updateTOC);
+  window.addEventListener('resize', updateTOC);
+
+  updateTOC();
+
+});
+
+/* ==========================================================
+   Table clipboard and HTML export
+   ========================================================== */
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  document.querySelectorAll('table').forEach((table, index) => {
+
+    /* Create toolbar and buttons */
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'table-toolbar';
+
+    const button = document.createElement('button');
+    button.className = 'copy-table';
+    button.type = 'button';
+    button.textContent = 'Copy table';
+
+    const download = document.createElement('button');
+    download.className = 'copy-table';
+    download.type = 'button';
+    download.textContent = 'Download HTML';
+
+    toolbar.appendChild(button);
+    toolbar.appendChild(download);
+
+    /* Expand table */
+    
+    const expand = document.createElement('button');
+    expand.className = 'copy-table';
+    expand.type = 'button';
+    expand.textContent = 'Expand';
+    
+    toolbar.appendChild(expand);
+    
+    expand.addEventListener('click', function() {
+    
+      const dialog = document.createElement('dialog');
+      dialog.className = 'table-dialog';
+    
+      const controls = document.createElement('div');
+      controls.className = 'table-toolbar';
+    
+      const close = document.createElement('button');
+      close.className = 'copy-table';
+      close.textContent = 'Close ×';
+    
+      const copy = button.cloneNode(true);
+      const save = download.cloneNode(true);
+    
+      copy.addEventListener('click', () => button.click());
+      save.addEventListener('click', () => download.click());
+      close.addEventListener('click', () => dialog.close());
+    
+      controls.append(copy, save, close);
+    
+      const content = document.createElement('div');
+      content.className = 'table-dialog-content';
+    
+      const clone = table.cloneNode(true);
+    
+      content.appendChild(clone);
+      dialog.append(controls, content);
+    
+      document.body.appendChild(dialog);
+    
+      dialog.addEventListener('close', () => dialog.remove());
+    
+      dialog.showModal();
+    
+    });
+    const container = table.closest('.scroll-x, .scroll-y') || table;
+    /* Searchable tables */
+
+    if (table.closest('.searchable')) {
+    
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'table-search';
+      search.placeholder = 'Search (regex)...';
+      search.setAttribute('aria-label', 'Search table');
+    
+      const rows = [...table.querySelectorAll('tbody tr')];
+    
+      const count = document.createElement('span');
+      count.className = 'table-search-count';
+      count.textContent = `${rows.length} rows`;
+    
+      search.addEventListener('input', function() {
+
+        const query = search.value.trim();
+        let pattern;
+      
+        try {
+          pattern = new RegExp(query, 'i');
+        } catch (error) {
+          count.textContent = 'Invalid regex';
+          search.setAttribute('aria-invalid', 'true');
+          return;
+        }
+      
+        search.removeAttribute('aria-invalid');
+      
+        let visible = 0;
+      
+        rows.forEach(row => {
+      
+          const match = pattern.test(row.textContent);
+      
+          row.classList.toggle('search-hidden', !match);
+      
+          if (match) visible++;
+      
+        });
+      
+        count.textContent = query
+          ? `${visible} of ${rows.length} rows`
+          : `${rows.length} rows`;
+      
+      });
+    
+      toolbar.prepend(search, count);
+    
+    }
+    container.before(toolbar);
+
+
+    /* Prepare formatted table for export */
+
+    async function exportTable(action) {
+
+      const clone = table.cloneNode(true);
+      
+      clone.querySelectorAll('.search-hidden').forEach(row => {
+        row.classList.remove('search-hidden');
+      });
+
+      const original = [table, ...table.querySelectorAll('*')];
+      const copied = [clone, ...clone.querySelectorAll('*')];
+
+      const properties = [
+        'font-family',
+        'font-size',
+        'font-weight',
+        'font-style',
+        'color',
+        'background-color',
+        'text-align',
+        'vertical-align',
+        'white-space',
+        'padding',
+        'border-top',
+        'border-bottom',
+        'border-left',
+        'border-right',
+        'border-collapse',
+        'border-spacing'
+      ];
+
+
+      /* Convert computed CSS to inline styles */
+
+      original.forEach((element, i) => {
+
+        const style = window.getComputedStyle(element);
+
+        properties.forEach(property => {
+          copied[i].style.setProperty(
+            property,
+            style.getPropertyValue(property)
+          );
+        });
+
+        copied[i].style.position = 'static';
+        copied[i].style.boxShadow = 'none';
+
+      });
+
+      clone.style.margin = '0';
+      clone.style.borderCollapse = 'collapse';
+
+
+      /* Explicit cell borders */
+
+      clone.querySelectorAll('thead tr:first-child th')
+        .forEach(cell => {
+          cell.style.borderTop = '2px solid #808080';
+        });
+
+      clone.querySelectorAll('thead tr:last-child th')
+        .forEach(cell => {
+          cell.style.borderBottom = '1px solid #808080';
+        });
+
+      clone.querySelectorAll('tbody tr:last-child td')
+        .forEach(cell => {
+          cell.style.borderBottom = '2px solid #808080';
+        });
+
+
+      /* Construct standalone HTML */
+
+      const html = `<!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+        </head>
+        <body>
+          ${clone.outerHTML}
+        </body>
+        </html>`.replace(/gr[ea]y\s*(?=;)/gi, '#bebebe');
+
+
+      /* Download HTML file */
+
+      if (action === 'download') {
+
+        const blob = new Blob([html], {
+          type: 'text/html;charset=utf-8'
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        const caption = table.caption?.textContent.trim();
+
+        const filename = (caption || `table_${index + 1}`)
+          .replace(/[^a-zA-Z0-9_-]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+
+        link.href = url;
+        link.download = filename + '.html';
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        return;
+
+      }
+
+
+      /* Construct plain-text clipboard alternative */
+
+      const text = Array.from(table.rows)
+        .map(row => Array.from(row.cells)
+          .map(cell => cell.innerText)
+          .join('\t'))
+        .join('\n');
+
+
+      /* Copy formatted table to clipboard */
+
+      try {
+
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], {
+              type: 'text/html'
+            }),
+            'text/plain': new Blob([text], {
+              type: 'text/plain'
+            })
+          })
+        ]);
+
+        button.textContent = 'Copied';
+
+      } catch (error) {
+
+
+        /* Fallback for restricted clipboard access */
+
+        const copyHandler = event => {
+          event.preventDefault();
+          event.clipboardData.setData('text/html', html);
+          event.clipboardData.setData('text/plain', text);
+        };
+
+        document.addEventListener('copy', copyHandler);
+
+        try {
+
+          button.textContent = document.execCommand('copy')
+            ? 'Copied'
+            : 'Copy failed';
+
+        } catch (error) {
+
+          button.textContent = 'Copy failed';
+
+        } finally {
+
+          document.removeEventListener('copy', copyHandler);
+
+        }
+
+      }
+
+      setTimeout(() => {
+        button.textContent = 'Copy table';
+      }, 1500);
+
+    }
+
+
+    /* Button event listeners */
+
+    button.addEventListener('click', () => exportTable('copy'));
+
+    download.addEventListener('click', () => exportTable('download'));
+
+  });
+
+});
+
+
+/* ==========================================================
+   Dark mode
+   ========================================================== */
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  const toggle = document.createElement('button');
+
+  toggle.className = 'theme-toggle';
+  toggle.type = 'button';
+  toggle.textContent = 'Dark mode';
+
+  document.body.appendChild(toggle);
+
+  toggle.addEventListener('click', function() {
+
+    const dark = document.body.classList.toggle('dark-mode');
+
+    toggle.textContent = dark ? 'Light mode' : 'Dark mode';
+
+  });
+
+});
+
+</script>
